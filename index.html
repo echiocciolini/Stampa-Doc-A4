@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stampa documento A4</title>
+<meta name="claude:search" content="Strumento per stampare fronte e retro di una carta d'identità elettronica o di una tessera sanitaria su un foglio A4 a grandezza reale. Si caricano le due foto, si trascinano i quattro angoli sul bordo della tessera per ritagliarla e raddrizzarla, poi si scarica un PDF A4 con le due facce in scala 1:1 (85,6 × 54 mm). Simile a una fotocopia di documento fronte-retro.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1a2e);--ink:light-dark(#0b1d33,#e8eef6);--blue:#0b3f7a;--sub:light-dark(#4a5b70,#a9b8ca);--line:light-dark(#d5dde7,#25405f);--card:light-dark(#f2f5f9,#10243d);--acc:#e8364b;--ok:light-dark(#0b7a4a,#4fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Titillium Web",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--blue);color:#fff;padding:22px max(4vw,16px) 26px}
+header h1{font-size:clamp(30px,4.5vw,46px);line-height:1.05;margin:0 0 6px;font-weight:700}
+header p{margin:0;max-width:68ch;color:#d7e4f5}
+main{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 48px}
+.bar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;padding:16px;background:var(--card);border-radius:12px;margin-bottom:22px}
+label{font-weight:600;font-size:15px}
+.bar>div{display:flex;flex-direction:column;gap:4px}
+select,input[type=number]{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input[type=number]{width:96px}
+.chk{flex-direction:row!important;align-items:center;gap:8px!important;min-height:44px}
+.chk input{width:20px;height:20px;accent-color:var(--blue)}
+button,.btn{font:inherit;font-weight:600;font-size:16px;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,.drop:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff;font-size:18px;padding:10px 26px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:22px}
+.side{border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.side h2{margin:0;font-size:24px;line-height:1.1}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.drop{position:relative;border:2px dashed var(--line);border-radius:10px;min-height:240px;display:grid;place-items:center;text-align:center;color:var(--sub);background:var(--card);overflow:hidden}
+.drop.over{border-color:var(--acc)}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.drop.has input,.drop.has span{display:none}
+.drop canvas.ed{display:block;width:100%;touch-action:none;cursor:crosshair}
+.hint{font-size:14px;color:var(--sub);margin:0}
+.prev{display:flex;gap:12px;align-items:center}
+.prev canvas{width:160px;aspect-ratio:85.6/53.98;border-radius:6px;background:var(--card);box-shadow:0 1px 4px #0003}
+.out{margin-top:28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:28px;align-items:start}
+@media(max-width:820px){.out{grid-template-columns:minmax(0,1fr)}}
+.page{width:100%;max-width:360px;aspect-ratio:210/297;background:#fff;box-shadow:0 4px 18px #0003;border-radius:2px;justify-self:center}
+.out h2{font-size:28px;margin:0 0 8px;line-height:1.1}
+.out ol{padding-left:20px;margin:8px 0 16px}
+.msg{min-height:1.5em;font-weight:600}
+.msg.err{color:var(--acc)}.msg.ok{color:var(--ok)}
+.priv{font-size:14px;color:var(--sub)}
+</style>
+</head>
+<body>
+<header>
+<h1>Stampa documento A4</h1>
+<p>Carica fronte e retro della carta d'identità o della tessera sanitaria, sistema gli angoli e scarica un PDF A4 con le due facce a grandezza reale.</p>
+</header>
+<main>
+<div class="bar">
+ <div><label for="tipo">Documento</label>
+  <select id="tipo">
+   <option value="cie">Carta d'identità elettronica (85,6 × 54 mm)</option>
+   <option value="ts">Tessera sanitaria (85,6 × 54 mm)</option>
+   <option value="custom">Misura personalizzata</option>
+  </select></div>
+ <div class="cm" hidden><label for="wmm">Larghezza mm</label><input id="wmm" type="number" step="0.1" min="10" max="190" value="85.6"></div>
+ <div class="cm" hidden><label for="hmm">Altezza mm</label><input id="hmm" type="number" step="0.1" min="10" max="130" value="53.98"></div>
+ <div><label for="lay">Disposizione</label>
+  <select id="lay"><option value="v">Uno sopra l'altro</option><option value="h">Affiancati</option></select></div>
+ <div class="chk"><input id="round" type="checkbox" checked><label for="round">Angoli arrotondati</label></div>
+ <div class="chk"><input id="cut" type="checkbox" checked><label for="cut">Linea di taglio</label></div>
+ <div class="chk"><input id="ruler" type="checkbox" checked><label for="ruler">Righello di controllo</label></div>
+</div>
+
+<div class="sides" id="sides"></div>
+
+<section class="out">
+ <div>
+  <h2>PDF pronto per la stampa</h2>
+  <ol>
+   <li>Trascina i quattro pallini rossi sugli angoli della tessera in ciascuna foto. Se la foto è già ritagliata, lasciali dove sono.</li>
+   <li>Scarica il PDF.</li>
+   <li>In stampa scegli <b>Dimensioni reali / Scala 100%</b>, non "Adatta alla pagina". Il righello in fondo al foglio deve misurare 50 mm.</li>
+  </ol>
+  <p><button class="main" id="dl" disabled>Scarica PDF A4</button></p>
+  <p class="msg" id="msg" role="status"></p>
+  <p class="priv">Le immagini restano sul tuo dispositivo: vengono elaborate solo nel browser e non sono caricate da nessuna parte.</p>
+ </div>
+ <canvas class="page" id="page" width="420" height="594" aria-label="Anteprima del foglio A4"></canvas>
+</section>
+</main>
+
+<script>
+{
+const DPI = 300, A4W = 210, A4H = 297, RAD = 3.18;
+const $ = id => document.getElementById(id);
+const sides = [{key:'f',name:'Fronte'},{key:'r',name:'Retro'}];
+
+function size(){
+  if($('tipo').value==='custom') return {w:+$('wmm').value||85.6,h:+$('hmm').value||53.98};
+  return {w:85.6,h:53.98};
+}
+
+// ---------- UI ----------
+$('sides').innerHTML = sides.map(s=>`
+<div class="side" id="s-${s.key}">
+ <div class="head"><h2>${s.name}</h2>
+  <div class="tools">
+   <button id="rot-${s.key}" disabled>Ruota 90°</button>
+   <button id="rst-${s.key}" disabled>Angoli ai bordi</button>
+   <button id="clr-${s.key}" disabled>Cambia foto</button>
+  </div></div>
+ <div class="drop" id="drop-${s.key}">
+  <span>Trascina qui la foto del ${s.name.toLowerCase()}<br>oppure tocca per sceglierla</span>
+  <input type="file" accept="image/*" id="file-${s.key}" aria-label="Foto ${s.name.toLowerCase()}">
+ </div>
+ <div class="prev"><canvas id="pv-${s.key}" width="320" height="202"></canvas>
+  <p class="hint">Anteprima ritagliata e raddrizzata. Se il documento appare in verticale o capovolto, usa "Ruota 90°".</p></div>
+</div>`).join('');
+
+const st = {};
+sides.forEach(s=>{
+  const o = st[s.key] = {src:null, pts:null, out:null, ed:null, drag:-1};
+  const drop = $('drop-'+s.key), file = $('file-'+s.key);
+  file.addEventListener('change',()=>file.files[0]&&load(s.key,file.files[0]));
+  drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
+  drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+  drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');const f=e.dataTransfer.files[0];f&&load(s.key,f)});
+  $('rot-'+s.key).onclick=()=>{o.src=rotate(o.src);o.pts=full(o.src);draw(s.key);update(s.key)};
+  $('rst-'+s.key).onclick=()=>{o.pts=full(o.src);draw(s.key);update(s.key)};
+  $('clr-'+s.key).onclick=()=>{file.value='';file.click()};
+});
+
+function full(c){return [[0,0],[c.width,0],[c.width,c.height],[0,c.height]]}
+
+function load(k,f){
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onload = ()=>{
+    const m = Math.min(1, 3200/Math.max(img.naturalWidth,img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth*m); c.height = Math.round(img.naturalHeight*m);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    URL.revokeObjectURL(url);
+    const o = st[k]; o.src = c;
+    if(c.height>c.width*1.15){ o.src = rotate(c); }
+    o.pts = full(o.src);
+    const drop = $('drop-'+k); drop.classList.add('has');
+    if(!o.ed){ o.ed=document.createElement('canvas'); o.ed.className='ed'; drop.appendChild(o.ed); bindEd(k); }
+    ['rot','rst','clr'].forEach(p=>$(p+'-'+k).disabled=false);
+    draw(k); update(k);
+  };
+  img.onerror = ()=>{URL.revokeObjectURL(url);say('Questo file non è un\'immagine leggibile. Prova un JPG o PNG.',1)};
+  img.src = url;
+}
+
+function rotate(c){
+  const r=document.createElement('canvas'); r.width=c.height; r.height=c.width;
+  const x=r.getContext('2d'); x.translate(r.width,0); x.rotate(Math.PI/2); x.drawImage(c,0,0); return r;
+}
+
+// ---------- editor ----------
+function scaleOf(k){const o=st[k];return o.ed.width/o.src.width}
+function draw(k){
+  const o=st[k], c=o.ed, w=c.parentElement.clientWidth||400, dpr=devicePixelRatio||1;
+  const h=w*o.src.height/o.src.width;
+  c.style.height=h+'px'; c.width=Math.round(w*dpr); c.height=Math.round(h*dpr);
+  const x=c.getContext('2d'), s=scaleOf(k);
+  x.drawImage(o.src,0,0,c.width,c.height);
+  const p=o.pts.map(([a,b])=>[a*s,b*s]);
+  x.fillStyle='rgba(0,0,0,.45)';
+  x.beginPath(); x.rect(0,0,c.width,c.height); x.moveTo(...p[0]); p.slice(1).forEach(q=>x.lineTo(...q)); x.closePath(); x.fill('evenodd');
+  x.strokeStyle='#e8364b'; x.lineWidth=2*dpr; x.beginPath(); x.moveTo(...p[0]); p.slice(1).forEach(q=>x.lineTo(...q)); x.closePath(); x.stroke();
+  p.forEach((q,i)=>{x.beginPath();x.arc(q[0],q[1],9*dpr,0,7);x.fillStyle='#e8364b';x.fill();x.lineWidth=2*dpr;x.strokeStyle='#fff';x.stroke();
+    x.fillStyle='#fff';x.font=`600 ${11*dpr}px sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(['1','2','3','4'][i],q[0],q[1]+.5)});
+}
+function bindEd(k){
+  const o=st[k], c=o.ed;
+  const pos=e=>{const r=c.getBoundingClientRect(),s=scaleOf(k)/(c.width/r.width);return [(e.clientX-r.left)/s,(e.clientY-r.top)/s]};
+  c.addEventListener('pointerdown',e=>{
+    const [x,y]=pos(e), r=c.getBoundingClientRect(), tol=28*o.src.width/r.width;
+    let best=-1,bd=1e18; o.pts.forEach((p,i)=>{const d=(p[0]-x)**2+(p[1]-y)**2;if(d<bd){bd=d;best=i}});
+    if(Math.sqrt(bd)>tol*2.5) return;
+    o.drag=best; c.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  c.addEventListener('pointermove',e=>{
+    if(o.drag<0) return;
+    const [x,y]=pos(e);
+    o.pts[o.drag]=[Math.max(0,Math.min(o.src.width,x)),Math.max(0,Math.min(o.src.height,y))];
+    draw(k); requestUpdate(k);
+  });
+  const end=()=>{if(o.drag>=0){o.drag=-1;update(k)}};
+  c.addEventListener('pointerup',end); c.addEventListener('pointercancel',end);
+}
+let rto={};
+function requestUpdate(k){clearTimeout(rto[k]);rto[k]=setTimeout(()=>update(k,true),60)}
+new ResizeObserver(()=>sides.forEach(s=>st[s.key].src&&draw(s.key))).observe($('sides'));
+
+// ---------- perspective warp ----------
+function homography(dst,src){ // maps dst(u,v) -> src(x,y)
+  const A=[],b=[];
+  for(let i=0;i<4;i++){const [u,v]=dst[i],[x,y]=src[i];
+    A.push([u,v,1,0,0,0,-u*x,-v*x]); b.push(x);
+    A.push([0,0,0,u,v,1,-u*y,-v*y]); b.push(y);}
+  for(let i=0;i<8;i++){
+    let m=i; for(let r=i+1;r<8;r++) if(Math.abs(A[r][i])>Math.abs(A[m][i])) m=r;
+    [A[i],A[m]]=[A[m],A[i]]; [b[i],b[m]]=[b[m],b[i]];
+    for(let r=0;r<8;r++){ if(r===i) continue; const f=A[r][i]/A[i][i];
+      for(let c=i;c<8;c++) A[r][c]-=f*A[i][c]; b[r]-=f*b[i]; }
+  }
+  return b.map((v,i)=>v/A[i][i]);
+}
+const srcData=new WeakMap();
+function warp(k,W,H){
+  const o=st[k], s=o.src;
+  let sd=srcData.get(s); if(!sd){sd=s.getContext('2d').getImageData(0,0,s.width,s.height);srcData.set(s,sd)}
+  const h=homography([[0,0],[W,0],[W,H],[0,H]],o.pts);
+  const out=document.createElement('canvas'); out.width=W; out.height=H;
+  const ox=out.getContext('2d'), od=ox.createImageData(W,H), D=od.data, S=sd.data, sw=s.width, sh=s.height;
+  for(let v=0;v<H;v++){ for(let u=0;u<W;u++){
+    const uu=u+.5, vv=v+.5, z=h[6]*uu+h[7]*vv+1;
+    let x=(h[0]*uu+h[1]*vv+h[2])/z-.5, y=(h[3]*uu+h[4]*vv+h[5])/z-.5;
+    x=Math.max(0,Math.min(sw-1.001,x)); y=Math.max(0,Math.min(sh-1.001,y));
+    const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,i00=(y0*sw+x0)*4,i10=i00+4,i01=i00+sw*4,i11=i01+4,j=(v*W+u)*4;
+    for(let c=0;c<3;c++) D[j+c]=(S[i00+c]*(1-fx)+S[i10+c]*fx)*(1-fy)+(S[i01+c]*(1-fx)+S[i11+c]*fx)*fy;
+    D[j+3]=255;
+  }}
+  ox.putImageData(od,0,0); return out;
+}
+function update(k,fast){
+  const o=st[k]; if(!o.src) return;
+  const {w,h}=size();
+  if(fast){ // small preview while dragging
+    const pv=warp(k,320,Math.round(320*h/w)); paintPv(k,pv); return;
+  }
+  o.out=warp(k,Math.round(w/25.4*DPI),Math.round(h/25.4*DPI));
+  paintPv(k,o.out); drawPage();
+}
+function paintPv(k,c){const p=$('pv-'+k),{w,h}=size();p.style.aspectRatio=w+'/'+h;p.width=320;p.height=Math.round(320*h/w);p.getContext('2d').drawImage(c,0,0,p.width,p.height)}
+
+// ---------- layout (mm, top-left origin) ----------
+function layout(){
+  const {w,h}=size(), gap=10;
+  if($('lay').value==='h' && 2*w+gap<=A4W-10){
+    const x0=(A4W-2*w-gap)/2; return [{k:'f',x:x0,y:25,w,h},{k:'r',x:x0+w+gap,y:25,w,h}];
+  }
+  const x0=(A4W-w)/2; return [{k:'f',x:x0,y:25,w,h},{k:'r',x:x0,y:25+h+gap,w,h}];
+}
+function rrPath(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
+function drawPage(){
+  const c=$('page'), x=c.getContext('2d'), s=c.width/A4W, rad=$('round').checked?RAD:0;
+  x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
+  layout().forEach(b=>{
+    const o=st[b.k];
+    x.save(); rrPath(x,b.x*s,b.y*s,b.w*s,b.h*s,rad*s); x.clip();
+    if(o.out) x.drawImage(o.out,b.x*s,b.y*s,b.w*s,b.h*s); else {x.fillStyle='#e9eef4';x.fill();x.fillStyle='#8696a8';x.font='600 13px sans-serif';x.textAlign='center';x.fillText(b.k==='f'?'Fronte':'Retro',(b.x+b.w/2)*s,(b.y+b.h/2)*s+4)}
+    x.restore();
+    if($('cut').checked){x.strokeStyle='#999';x.lineWidth=.6;rrPath(x,b.x*s,b.y*s,b.w*s,b.h*s,rad*s);x.stroke()}
+  });
+  if($('ruler').checked){x.strokeStyle='#000';x.lineWidth=.8;x.beginPath();x.moveTo(20*s,285*s);x.lineTo(70*s,285*s);
+    for(let i=0;i<=50;i+=10){x.moveTo((20+i)*s,285*s);x.lineTo((20+i)*s,(i%50?283.5:282)*s)}x.stroke()}
+  $('dl').disabled=!(st.f.out||st.r.out);
+}
+['tipo','wmm','hmm','lay','round','cut','ruler'].forEach(id=>$(id).addEventListener('change',()=>{
+  document.querySelectorAll('.cm').forEach(e=>e.hidden=$('tipo').value!=='custom');
+  sides.forEach(s=>update(s.key)); drawPage();
+}));
+document.querySelectorAll('.cm').forEach(e=>e.hidden=$('tipo').value!=='custom');
+
+// ---------- PDF ----------
+const enc=new TextEncoder(), f3=n=>(Math.round(n*1000)/1000).toString(), PT=72/25.4;
+function rrPdf(x,y,w,h,r){ // PDF coords (bottom-left), points
+  if(r<=0) return `${f3(x)} ${f3(y)} ${f3(w)} ${f3(h)} re\n`;
+  const k=r*.5523, X=x+w, Y=y+h;
+  return `${f3(x+r)} ${f3(y)} m ${f3(X-r)} ${f3(y)} l ${f3(X-r+k)} ${f3(y)} ${f3(X)} ${f3(y+r-k)} ${f3(X)} ${f3(y+r)} c `+
+    `${f3(X)} ${f3(Y-r)} l ${f3(X)} ${f3(Y-r+k)} ${f3(X-r+k)} ${f3(Y)} ${f3(X-r)} ${f3(Y)} c `+
+    `${f3(x+r)} ${f3(Y)} l ${f3(x+r-k)} ${f3(Y)} ${f3(x)} ${f3(Y-r+k)} ${f3(x)} ${f3(Y-r)} c `+
+    `${f3(x)} ${f3(y+r)} l ${f3(x)} ${f3(y+r-k)} ${f3(x+r-k)} ${f3(y)} ${f3(x+r)} ${f3(y)} c h\n`;
+}
+function buildPdf(images){ // images: [{name,w,h,jpg:Uint8Array,box}]
+  const rad=($('round').checked?RAD:0)*PT;
+  let cs='';
+  images.forEach(im=>{const b=im.box, x=b.x*PT, w=b.w*PT, h=b.h*PT, y=(A4H-b.y-b.h)*PT;
+    cs+=`q\n${rrPdf(x,y,w,h,rad)}W n\n${f3(w)} 0 0 ${f3(h)} ${f3(x)} ${f3(y)} cm\n/${im.name} Do\nQ\n`;
+    if($('cut').checked) cs+=`q 0.6 G 0.4 w\n${rrPdf(x,y,w,h,rad)}S Q\n`;
+  });
+  if($('ruler').checked){const y=(A4H-285)*PT; cs+=`q 0 G 0.6 w ${f3(20*PT)} ${f3(y)} m ${f3(70*PT)} ${f3(y)} l S\n`;
+    for(let i=0;i<=50;i+=10) cs+=`${f3((20+i)*PT)} ${f3(y)} m ${f3((20+i)*PT)} ${f3(y+(i%50?1.5:3)*PT)} l S\n`;
+    cs+=`Q\nBT /F1 8 Tf ${f3(74*PT)} ${f3(y-1)} Td (Controllo scala: questa linea deve misurare 50 mm. Stampa al 100%, dimensioni reali.) Tj ET\n`;}
+  const parts=[], offs=[]; let len=0;
+  const put=d=>{const u=typeof d==='string'?enc.encode(d):d;parts.push(u);len+=u.length};
+  put('%PDF-1.4\n'); put(new Uint8Array([37,226,227,207,211,10]));
+  const n0=5;
+  const xo=images.map((im,i)=>`/${im.name} ${n0+i} 0 R`).join(' ');
+  const fontN=n0+images.length;
+  const objs=[
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f3(A4W*PT)} ${f3(A4H*PT)}] /Resources << /XObject << ${xo} >> /Font << /F1 ${fontN} 0 R >> >> /Contents 4 0 R >>`,
+    {dict:'<< /Length %L >>',data:enc.encode(cs)},
+    ...images.map(im=>({dict:`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length %L >>`,data:im.jpg})),
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'
+  ];
+  objs.forEach((o,i)=>{offs.push(len);put(`${i+1} 0 obj\n`);
+    if(typeof o==='string') put(o+'\n');
+    else {put(o.dict.replace('%L',o.data.length)+'\nstream\n');put(o.data);put('\nendstream\n')}
+    put('endobj\n')});
+  const xref=len;
+  put(`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+offs.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join(''));
+  put(`trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts,{type:'application/pdf'});
+}
+const toJpg=c=>new Promise(r=>c.toBlob(b=>b.arrayBuffer().then(a=>r(new Uint8Array(a))),'image/jpeg',.93));
+
+function say(t,err){const m=$('msg');m.textContent=t;m.className='msg'+(err===1?' err':err===2?' ok':'')}
+
+let dlP=null;
+if(window.claude?.use) dlP=window.claude.use('downloads').catch(()=>null);
+
+$('dl').addEventListener('click',async()=>{
+  try{
+    const imgs=[]; let i=1;
+    for(const b of layout()){const o=st[b.k]; if(!o.out) continue;
+      imgs.push({name:'Im'+i++,w:o.out.width,h:o.out.height,jpg:await toJpg(o.out),box:b});}
+    const blob=buildPdf(imgs), name=($('tipo').value==='ts'?'tessera-sanitaria':'carta-identita')+'-A4.pdf';
+    const dl=dlP?await dlP:null;
+    if(dl){
+      try{await dl.save({filename:name,data:blob});say('PDF salvato. Ricorda: stampa al 100%.',2)}
+      catch(e){say(e?.code==='declined'?'Salvataggio annullato.':'Non è stato possibile salvare il PDF qui ('+(e?.code||'errore')+'). Apri la pagina in un browser su computer.',1)}
+    } else if(window.claude?.use){
+      say('Il salvataggio di file non è disponibile in questa vista. Apri la pagina su claude.ai da un browser.',1);
+    } else {
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),4000); say('PDF scaricato. Ricorda: stampa al 100%.',2);
+    }
+  }catch(e){say('Errore nella creazione del PDF: '+e.message,1)}
+});
+
+window.__test={st,load,update,buildPdf,layout,toJpg};
+drawPage();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
